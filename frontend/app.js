@@ -1053,12 +1053,12 @@ function initResultsPage() {
       
       diseaseSection.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-          <h3 style="color: #fff; margin: 0; font-size: 18px;">🏥 Disease Risk Assessment</h3>
+          <h3 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700;">🏥 Disease Risk Assessment</h3>
           <span class="confidence-badge confidence-${dr.risk_level}" style="font-size: 16px; padding: 8px 16px;">${riskPercent}%</span>
         </div>
         
         <div style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin-bottom: 15px;">
-          <p style="color: #e2e8f0; margin: 0; line-height: 1.6; font-size: 14px;">${dr.description || ''}</p>
+          <p style="color: #ffffff; margin: 0; line-height: 1.6; font-size: 14px;">${dr.description || ''}</p>
         </div>
         
         ${dr.risk_factors ? `
@@ -1142,12 +1142,12 @@ function initResultsPage() {
       
       drugSection.innerHTML = `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-          <h3 style="color: #fff; margin: 0; font-size: 18px;">💊 Drug Response Prediction</h3>
+          <h3 style="color: #ffffff; margin: 0; font-size: 18px; font-weight: 700;">💊 Drug Response Prediction</h3>
           <span class="confidence-badge confidence-high" style="font-size: 16px; padding: 8px 16px;">${responsePercent}%</span>
         </div>
         
         <div style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin-bottom: 15px;">
-          <p style="color: #e2e8f0; margin: 0; line-height: 1.6; font-size: 14px;">${drg.description || ''}</p>
+          <p style="color: #ffffff; margin: 0; line-height: 1.6; font-size: 14px;">${drg.description || ''}</p>
         </div>
         
         ${drg.response_factors ? `
