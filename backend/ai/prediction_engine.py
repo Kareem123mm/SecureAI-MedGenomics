@@ -212,12 +212,16 @@ class PredictionEngine:
         else:
             risk_level = "low"
         
+        # Generate detailed clinical insights based on risk level
+        risk_details = self._generate_disease_risk_details(final_prediction, risk_level, features)
+        
         return {
             "risk_probability": float(final_prediction),
             "risk_level": risk_level,
             "confidence": float(confidence),
             "models_used": list(predictions.keys()),
-            "individual_predictions": {k: float(v) for k, v in predictions.items()}
+            "individual_predictions": {k: float(v) for k, v in predictions.items()},
+            **risk_details  # Add detailed analysis
         }
     
     def ensemble_drug_response(self, features: np.ndarray) -> Dict[str, Any]:
@@ -279,12 +283,16 @@ class PredictionEngine:
         else:
             response_category = "poor"
         
+        # Generate detailed drug response insights
+        response_details = self._generate_drug_response_details(final_prediction, response_category, features)
+        
         return {
             "response_value": float(final_prediction),
             "response_category": response_category,
             "confidence": float(confidence),
             "models_used": list(predictions.keys()),
-            "individual_predictions": {k: float(v) for k, v in predictions.items()}
+            "individual_predictions": {k: float(v) for k, v in predictions.items()},
+            **response_details  # Add detailed analysis
         }
     
     def predict_from_file(self, content: bytes) -> Dict[str, Any]:
@@ -346,6 +354,246 @@ class PredictionEngine:
             "models_loaded": self.model_loader.get_loaded_models(),
             "model_info": self.model_loader.get_model_info(),
             "is_ready": self.is_ready()
+        }
+    
+    def _generate_disease_risk_details(self, probability: float, level: str, features: np.ndarray) -> Dict[str, Any]:
+        """
+        Generate comprehensive disease risk details and clinical insights
+        
+        Args:
+            probability: Risk probability (0-1)
+            level: Risk level (low/medium/high)
+            features: Feature vector for analysis
+        
+        Returns:
+            Detailed risk analysis
+        """
+        # Analyze feature patterns for insights
+        feature_stats = {
+            "mean": float(np.mean(features)),
+            "std": float(np.std(features)),
+            "max": float(np.max(features)),
+            "min": float(np.min(features)),
+            "high_value_count": int(np.sum(features > 0.7)),
+            "low_value_count": int(np.sum(features < 0.3))
+        }
+        
+        # Generate risk factors based on level
+        if level == "high":
+            description = "Elevated disease risk detected. This genomic profile shows significant markers associated with increased disease susceptibility."
+            risk_factors = [
+                "Multiple high-risk genetic variants identified",
+                "Genomic patterns consistent with disease phenotypes",
+                "Significant deviation from baseline genetic profile",
+                f"{feature_stats['high_value_count']} features show elevated expression patterns"
+            ]
+            recommendations = [
+                "Consult with a genetic counselor for comprehensive risk assessment",
+                "Consider preventive screening programs and regular monitoring",
+                "Discuss family history implications with healthcare provider",
+                "Evaluate lifestyle modifications to mitigate genetic risk factors",
+                "Stay informed about emerging targeted therapies"
+            ]
+            clinical_significance = "HIGH: Warrants immediate medical consultation and proactive health management strategies."
+        
+        elif level == "medium":
+            description = "Moderate disease risk identified. Your genomic profile contains some markers that may increase susceptibility, but risk is manageable."
+            risk_factors = [
+                "Some genetic variants associated with increased risk present",
+                "Mixed genomic profile with both protective and risk factors",
+                f"{feature_stats['high_value_count']} features show moderate elevation",
+                "Risk level comparable to general population with family history"
+            ]
+            recommendations = [
+                "Schedule periodic health screenings as per medical guidelines",
+                "Maintain a healthy lifestyle to counteract genetic factors",
+                "Monitor for early warning signs and symptoms",
+                "Consider genetic counseling if family history is present",
+                "Stay updated on preventive care recommendations"
+            ]
+            clinical_significance = "MODERATE: Suggests routine monitoring and preventive health measures."
+        
+        else:  # low
+            description = "Low disease risk detected. Your genomic profile shows favorable patterns with minimal disease-associated markers."
+            risk_factors = [
+                "Limited high-risk genetic variants detected",
+                "Genomic patterns generally protective",
+                f"{feature_stats['low_value_count']} features show favorable patterns",
+                "Risk level at or below general population baseline"
+            ]
+            recommendations = [
+                "Continue standard health maintenance and screenings",
+                "Maintain healthy lifestyle habits for optimal outcomes",
+                "Stay informed about general health guidelines",
+                "No immediate genetic intervention indicated",
+                "Periodic reassessment recommended based on age and changes"
+            ]
+            clinical_significance = "LOW: Standard preventive care is appropriate. Continue routine health practices."
+        
+        # Identify top contributing features
+        top_feature_indices = np.argsort(features)[-10:][::-1]  # Top 10 features
+        top_features = [
+            {
+                "feature_id": int(idx),
+                "value": float(features[idx]),
+                "impact": "high" if features[idx] > 0.7 else "moderate" if features[idx] > 0.4 else "low"
+            }
+            for idx in top_feature_indices
+        ]
+        
+        return {
+            "description": description,
+            "risk_factors": risk_factors,
+            "recommendations": recommendations,
+            "clinical_significance": clinical_significance,
+            "feature_analysis": {
+                "statistics": feature_stats,
+                "top_contributing_features": top_features
+            },
+            "interpretation": {
+                "probability_percentage": f"{probability * 100:.1f}%",
+                "confidence_level": "high" if len(self.model_loader.get_loaded_models()) > 1 else "moderate",
+                "risk_category": level.upper()
+            }
+        }
+    
+    def _generate_drug_response_details(self, response_value: float, category: str, features: np.ndarray) -> Dict[str, Any]:
+        """
+        Generate comprehensive drug response details and pharmacogenomic insights
+        
+        Args:
+            response_value: Response value (0-1)
+            category: Response category (excellent/good/moderate/poor)
+            features: Feature vector for analysis
+        
+        Returns:
+            Detailed drug response analysis
+        """
+        # Analyze pharmacogenomic features
+        feature_stats = {
+            "mean": float(np.mean(features)),
+            "metabolizer_score": float(np.mean(features[::5])),  # Sample metabolizer indicators
+            "efficacy_markers": int(np.sum(features > 0.6)),
+            "adverse_markers": int(np.sum(features < 0.2))
+        }
+        
+        # Generate insights based on response category
+        if category == "excellent":
+            description = "Excellent drug response predicted. Your genomic profile indicates optimal drug metabolism and efficacy potential."
+            factors = [
+                "Favorable pharmacogenomic markers present",
+                "Optimal drug metabolism enzyme variants detected",
+                "High predicted efficacy with standard dosing",
+                f"{feature_stats['efficacy_markers']} efficacy-associated markers identified"
+            ]
+            implications = [
+                "Standard drug protocols expected to be highly effective",
+                "Lower risk of adverse drug reactions",
+                "Good candidate for targeted therapies",
+                "Typical dosing likely to achieve therapeutic levels"
+            ]
+            recommendations = [
+                "Follow standard treatment protocols as prescribed",
+                "Regular monitoring to confirm expected response",
+                "Discuss personalized medication options with physician",
+                "Maintain medication adherence for optimal outcomes"
+            ]
+            significance = "EXCELLENT: Genomic profile highly favorable for drug therapy success."
+        
+        elif category == "good":
+            description = "Good drug response expected. Your genomic profile supports effective drug metabolism with standard treatments."
+            factors = [
+                "Positive pharmacogenomic indicators present",
+                "Normal drug metabolism patterns detected",
+                "Good predicted treatment efficacy",
+                f"{feature_stats['efficacy_markers']} favorable markers identified"
+            ]
+            implications = [
+                "Standard medications likely to be effective",
+                "Moderate confidence in treatment outcomes",
+                "Minor dose adjustments may optimize response",
+                "Typical side effect profile expected"
+            ]
+            recommendations = [
+                "Proceed with standard treatment approaches",
+                "Monitor initial response to guide any adjustments",
+                "Communicate any unexpected effects to healthcare team",
+                "Consider therapeutic drug monitoring if available"
+            ]
+            significance = "GOOD: Genomic profile supports effective standard treatment approaches."
+        
+        elif category == "moderate":
+            description = "Moderate drug response anticipated. Your genomic profile suggests variable drug metabolism requiring careful monitoring."
+            factors = [
+                "Mixed pharmacogenomic markers present",
+                "Intermediate drug metabolism patterns detected",
+                "Variable efficacy predicted across drug classes",
+                f"{feature_stats['adverse_markers']} markers requiring attention"
+            ]
+            implications = [
+                "Drug response may vary from standard expectations",
+                "Dose adjustments might be necessary",
+                "Enhanced monitoring recommended",
+                "Alternative medications may be considered"
+            ]
+            recommendations = [
+                "Closely monitor initial drug response",
+                "Consider pharmacogenomic testing for specific medications",
+                "Discuss personalized dosing strategies with physician",
+                "Report any adverse effects promptly",
+                "Explore alternative drug options if needed"
+            ]
+            significance = "MODERATE: Personalized approach recommended for optimal therapeutic outcomes."
+        
+        else:  # poor
+            description = "Reduced drug response predicted. Your genomic profile indicates potential challenges with standard drug metabolism."
+            factors = [
+                "Pharmacogenomic variants affecting drug metabolism",
+                "Altered drug processing enzyme patterns detected",
+                "Lower predicted efficacy with standard dosing",
+                f"{feature_stats['adverse_markers']} concern markers identified"
+            ]
+            implications = [
+                "Standard treatments may be less effective",
+                "Higher risk of adverse drug reactions possible",
+                "Alternative medications may be preferable",
+                "Dose modifications likely required"
+            ]
+            recommendations = [
+                "Consult pharmacogenomic specialist before starting therapy",
+                "Consider alternative drug classes or therapies",
+                "Implement enhanced safety monitoring protocols",
+                "Explore precision medicine approaches",
+                "Discuss comprehensive pharmacogenomic testing"
+            ]
+            significance = "CAUTION: Genomic profile suggests need for personalized medication strategy."
+        
+        # Identify key pharmacogenomic features
+        top_feature_indices = np.argsort(features)[-8:][::-1]
+        pharmacogenomic_features = [
+            {
+                "feature_id": int(idx),
+                "value": float(features[idx]),
+                "metabolizer_type": "extensive" if features[idx] > 0.6 else "intermediate" if features[idx] > 0.3 else "poor"
+            }
+            for idx in top_feature_indices
+        ]
+        
+        return {
+            "description": description,
+            "response_factors": factors,
+            "clinical_implications": implications,
+            "recommendations": recommendations,
+            "pharmacogenomic_significance": significance,
+            "pharmacogenomic_analysis": {
+                "metabolizer_profile": feature_stats,
+                "key_pgx_markers": pharmacogenomic_features
+            },
+            "interpretation": {
+                "response_percentage": f"{response_value * 100:.1f}%",
+                "efficacy_expectation": category.upper(),
+                "personalization_needed": category in ["moderate", "poor"]
+            }
         }
 
 

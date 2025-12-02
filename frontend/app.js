@@ -1042,39 +1042,203 @@ function initResultsPage() {
   if (state.currentJob.ai_results && state.currentJob.ai_results.success) {
     const aiResults = state.currentJob.ai_results;
     
-    // Disease Risk
+    // === DISEASE RISK SECTION ===
     if (aiResults.disease_risk) {
-      const item = document.createElement('div');
-      item.className = 'marker-item';
-      const riskPercent = Math.round(aiResults.disease_risk.risk_probability * 100);
-      item.innerHTML = `
-        <span class="marker-name">🏥 Disease Risk: ${aiResults.disease_risk.risk_level.toUpperCase()}</span>
-        <span class="confidence-badge confidence-${aiResults.disease_risk.risk_level}">${riskPercent}%</span>
+      const dr = aiResults.disease_risk;
+      const riskPercent = Math.round(dr.risk_probability * 100);
+      
+      // Main Disease Risk Card
+      const diseaseSection = document.createElement('div');
+      diseaseSection.style.cssText = 'background: linear-gradient(135deg, #1e293b 0%, #334155 100%); border-radius: 12px; padding: 20px; margin-bottom: 20px; border-left: 4px solid ' + (dr.risk_level === 'high' ? '#ef4444' : dr.risk_level === 'medium' ? '#f59e0b' : '#10b981');
+      
+      diseaseSection.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+          <h3 style="color: #fff; margin: 0; font-size: 18px;">🏥 Disease Risk Assessment</h3>
+          <span class="confidence-badge confidence-${dr.risk_level}" style="font-size: 16px; padding: 8px 16px;">${riskPercent}%</span>
+        </div>
+        
+        <div style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+          <p style="color: #e2e8f0; margin: 0; line-height: 1.6; font-size: 14px;">${dr.description || ''}</p>
+        </div>
+        
+        ${dr.risk_factors ? `
+        <div style="margin-bottom: 15px;">
+          <h4 style="color: #f59e0b; margin: 0 0 10px 0; font-size: 15px; font-weight: 600;">📊 Key Risk Factors</h4>
+          <ul style="color: #cbd5e1; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+            ${dr.risk_factors.map(factor => `<li>${factor}</li>`).join('')}
+          </ul>
+        </div>
+        ` : ''}
+        
+        ${dr.recommendations ? `
+        <div style="margin-bottom: 15px;">
+          <h4 style="color: #10b981; margin: 0 0 10px 0; font-size: 15px; font-weight: 600;">💡 Recommendations</h4>
+          <ul style="color: #cbd5e1; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+            ${dr.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+          </ul>
+        </div>
+        ` : ''}
+        
+        ${dr.clinical_significance ? `
+        <div style="background: rgba(59, 130, 246, 0.1); border: 1px solid #3b82f6; border-radius: 6px; padding: 12px; margin-bottom: 10px;">
+          <p style="color: #93c5fd; margin: 0; font-size: 13px; font-weight: 500;">
+            <strong>Clinical Significance:</strong> ${dr.clinical_significance}
+          </p>
+        </div>
+        ` : ''}
+        
+        ${dr.feature_analysis ? `
+        <details style="margin-top: 10px;">
+          <summary style="color: #60a5fa; cursor: pointer; font-size: 13px; font-weight: 500; padding: 8px 0;">
+            🔬 Advanced Genomic Analysis (Click to expand)
+          </summary>
+          <div style="background: rgba(0,0,0,0.3); border-radius: 6px; padding: 12px; margin-top: 8px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px;">
+              <div style="text-align: center;">
+                <div style="color: #94a3b8; font-size: 11px;">High-Value Features</div>
+                <div style="color: #fff; font-size: 16px; font-weight: 600;">${dr.feature_analysis.statistics.high_value_count}</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="color: #94a3b8; font-size: 11px;">Feature Mean</div>
+                <div style="color: #fff; font-size: 16px; font-weight: 600;">${dr.feature_analysis.statistics.mean.toFixed(3)}</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="color: #94a3b8; font-size: 11px;">Std Deviation</div>
+                <div style="color: #fff; font-size: 16px; font-weight: 600;">${dr.feature_analysis.statistics.std.toFixed(3)}</div>
+              </div>
+            </div>
+            ${dr.feature_analysis.top_contributing_features && dr.feature_analysis.top_contributing_features.length > 0 ? `
+            <div style="margin-top: 10px;">
+              <div style="color: #94a3b8; font-size: 11px; margin-bottom: 6px;">Top Contributing Features:</div>
+              ${dr.feature_analysis.top_contributing_features.slice(0, 5).map((feat, idx) => `
+                <div style="display: flex; justify-content: space-between; padding: 4px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; margin-bottom: 4px; font-size: 11px;">
+                  <span style="color: #cbd5e1;">Feature #${feat.feature_id}</span>
+                  <span style="color: ${feat.impact === 'high' ? '#ef4444' : feat.impact === 'moderate' ? '#f59e0b' : '#10b981'};">${feat.value.toFixed(3)} (${feat.impact})</span>
+                </div>
+              `).join('')}
+            </div>
+            ` : ''}
+          </div>
+        </details>
+        ` : ''}
+        
+        <div style="display: flex; gap: 10px; margin-top: 15px; font-size: 11px;">
+          <div style="color: #94a3b8;">Models Used: <span style="color: #60a5fa;">${dr.models_used ? dr.models_used.join(', ').toUpperCase() : 'N/A'}</span></div>
+          <div style="color: #94a3b8;">Confidence: <span style="color: #10b981;">${Math.round((dr.confidence || 0) * 100)}%</span></div>
+        </div>
       `;
-      markersList.appendChild(item);
+      
+      markersList.appendChild(diseaseSection);
     }
     
-    // Drug Response
+    // === DRUG RESPONSE SECTION ===
     if (aiResults.drug_response) {
-      const item = document.createElement('div');
-      item.className = 'marker-item';
-      const responsePercent = Math.round(aiResults.drug_response.response_value * 100);
-      item.innerHTML = `
-        <span class="marker-name">💊 Drug Response: ${aiResults.drug_response.response_category.toUpperCase()}</span>
-        <span class="confidence-badge confidence-high">${responsePercent}%</span>
+      const drg = aiResults.drug_response;
+      const responsePercent = Math.round(drg.response_value * 100);
+      
+      // Main Drug Response Card
+      const drugSection = document.createElement('div');
+      drugSection.style.cssText = 'background: linear-gradient(135deg, #1e293b 0%, #334155 100%); border-radius: 12px; padding: 20px; margin-bottom: 20px; border-left: 4px solid ' + (drg.response_category === 'excellent' ? '#10b981' : drg.response_category === 'good' ? '#3b82f6' : drg.response_category === 'moderate' ? '#f59e0b' : '#ef4444');
+      
+      drugSection.innerHTML = `
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+          <h3 style="color: #fff; margin: 0; font-size: 18px;">💊 Drug Response Prediction</h3>
+          <span class="confidence-badge confidence-high" style="font-size: 16px; padding: 8px 16px;">${responsePercent}%</span>
+        </div>
+        
+        <div style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+          <p style="color: #e2e8f0; margin: 0; line-height: 1.6; font-size: 14px;">${drg.description || ''}</p>
+        </div>
+        
+        ${drg.response_factors ? `
+        <div style="margin-bottom: 15px;">
+          <h4 style="color: #3b82f6; margin: 0 0 10px 0; font-size: 15px; font-weight: 600;">🧬 Pharmacogenomic Factors</h4>
+          <ul style="color: #cbd5e1; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+            ${drg.response_factors.map(factor => `<li>${factor}</li>`).join('')}
+          </ul>
+        </div>
+        ` : ''}
+        
+        ${drg.clinical_implications ? `
+        <div style="margin-bottom: 15px;">
+          <h4 style="color: #a78bfa; margin: 0 0 10px 0; font-size: 15px; font-weight: 600;">🏥 Clinical Implications</h4>
+          <ul style="color: #cbd5e1; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+            ${drg.clinical_implications.map(impl => `<li>${impl}</li>`).join('')}
+          </ul>
+        </div>
+        ` : ''}
+        
+        ${drg.recommendations ? `
+        <div style="margin-bottom: 15px;">
+          <h4 style="color: #10b981; margin: 0 0 10px 0; font-size: 15px; font-weight: 600;">💡 Treatment Recommendations</h4>
+          <ul style="color: #cbd5e1; margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.8;">
+            ${drg.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+          </ul>
+        </div>
+        ` : ''}
+        
+        ${drg.pharmacogenomic_significance ? `
+        <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid #10b981; border-radius: 6px; padding: 12px; margin-bottom: 10px;">
+          <p style="color: #6ee7b7; margin: 0; font-size: 13px; font-weight: 500;">
+            <strong>Pharmacogenomic Significance:</strong> ${drg.pharmacogenomic_significance}
+          </p>
+        </div>
+        ` : ''}
+        
+        ${drg.pharmacogenomic_analysis ? `
+        <details style="margin-top: 10px;">
+          <summary style="color: #60a5fa; cursor: pointer; font-size: 13px; font-weight: 500; padding: 8px 0;">
+            🔬 Advanced Pharmacogenomic Analysis (Click to expand)
+          </summary>
+          <div style="background: rgba(0,0,0,0.3); border-radius: 6px; padding: 12px; margin-top: 8px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px;">
+              <div style="text-align: center;">
+                <div style="color: #94a3b8; font-size: 11px;">Metabolizer Score</div>
+                <div style="color: #fff; font-size: 16px; font-weight: 600;">${drg.pharmacogenomic_analysis.metabolizer_profile.metabolizer_score.toFixed(3)}</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="color: #94a3b8; font-size: 11px;">Efficacy Markers</div>
+                <div style="color: #fff; font-size: 16px; font-weight: 600;">${drg.pharmacogenomic_analysis.metabolizer_profile.efficacy_markers}</div>
+              </div>
+              <div style="text-align: center;">
+                <div style="color: #94a3b8; font-size: 11px;">Adverse Markers</div>
+                <div style="color: #fff; font-size: 16px; font-weight: 600;">${drg.pharmacogenomic_analysis.metabolizer_profile.adverse_markers}</div>
+              </div>
+            </div>
+            ${drg.pharmacogenomic_analysis.key_pgx_markers && drg.pharmacogenomic_analysis.key_pgx_markers.length > 0 ? `
+            <div style="margin-top: 10px;">
+              <div style="color: #94a3b8; font-size: 11px; margin-bottom: 6px;">Key PGx Markers:</div>
+              ${drg.pharmacogenomic_analysis.key_pgx_markers.slice(0, 5).map((marker, idx) => `
+                <div style="display: flex; justify-content: space-between; padding: 4px 8px; background: rgba(255,255,255,0.05); border-radius: 4px; margin-bottom: 4px; font-size: 11px;">
+                  <span style="color: #cbd5e1;">Marker #${marker.feature_id}</span>
+                  <span style="color: ${marker.metabolizer_type === 'extensive' ? '#10b981' : marker.metabolizer_type === 'intermediate' ? '#f59e0b' : '#ef4444'};">${marker.value.toFixed(3)} (${marker.metabolizer_type})</span>
+                </div>
+              `).join('')}
+            </div>
+            ` : ''}
+          </div>
+        </details>
+        ` : ''}
+        
+        <div style="display: flex; gap: 10px; margin-top: 15px; font-size: 11px;">
+          <div style="color: #94a3b8;">Models Used: <span style="color: #60a5fa;">${drg.models_used ? drg.models_used.join(', ').toUpperCase() : 'N/A'}</span></div>
+          <div style="color: #94a3b8;">Confidence: <span style="color: #10b981;">${Math.round((drg.confidence || 0) * 100)}%</span></div>
+        </div>
       `;
-      markersList.appendChild(item);
+      
+      markersList.appendChild(drugSection);
     }
     
-    // Feature count
+    // === FEATURE COUNT SUMMARY ===
     if (aiResults.feature_count) {
-      const item = document.createElement('div');
-      item.className = 'marker-item';
-      item.innerHTML = `
-        <span class="marker-name">🧬 Genomic Features Analyzed</span>
-        <span class="confidence-badge confidence-medium">${aiResults.feature_count}</span>
+      const summaryCard = document.createElement('div');
+      summaryCard.style.cssText = 'background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%); border-radius: 10px; padding: 15px; text-align: center;';
+      summaryCard.innerHTML = `
+        <div style="color: rgba(255,255,255,0.9); font-size: 13px; margin-bottom: 5px;">🧬 Total Genomic Features Analyzed</div>
+        <div style="color: #fff; font-size: 32px; font-weight: 700;">${aiResults.feature_count}</div>
+        <div style="color: rgba(255,255,255,0.7); font-size: 11px; margin-top: 5px;">Multi-dimensional genomic profile assessment</div>
       `;
-      markersList.appendChild(item);
+      markersList.appendChild(summaryCard);
     }
   } else {
     // Fallback to old markers format
