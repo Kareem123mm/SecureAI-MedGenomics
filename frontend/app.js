@@ -784,7 +784,7 @@ function startRealTimePolling() {
           const secReport = statusData.security_report;
           const failedLayers = [];
           
-          // Collect failed layers
+          // Collect failed layers with proper names
           if (secReport.layers) {
             Object.entries(secReport.layers).forEach(([layerName, layerData]) => {
               if (!layerData.passed) {
@@ -793,16 +793,28 @@ function startRealTimePolling() {
             });
           }
           
+          // Build specific threat message based on which layer failed
+          let threatMessage = '🚨 SECURITY THREAT DETECTED\n';
+          
           // Check for IDS threats
-          let threatDetails = '';
           if (secReport.layers?.ids && secReport.layers.ids.threat_detected) {
             const alerts = secReport.layers.ids.alerts || 0;
-            threatDetails = ` - ${alerts} security threat${alerts !== 1 ? 's' : ''} detected`;
+            threatMessage += `🔍 IDS Alert: ${alerts} security threat${alerts !== 1 ? 's' : ''} detected\n`;
           }
           
-          // Show detailed security warning
-          const failedLayersList = failedLayers.length > 0 ? failedLayers.join(', ') : 'Security validation';
-          showToast(`🚨 SECURITY THREAT DETECTED${threatDetails}\n❌ Failed: ${failedLayersList}\n⚠️ File rejected for your protection`, 'error', 8000);
+          // Check for AML threats
+          if (secReport.layers?.aml_defense && !secReport.layers.aml_defense.passed) {
+            threatMessage += `🛡️ AML Defense: Adversarial attack detected\n`;
+          }
+          
+          // Add failed layers
+          if (failedLayers.length > 0) {
+            threatMessage += `❌ Failed Layers: ${failedLayers.join(', ')}\n`;
+          }
+          
+          threatMessage += '⚠️ File rejected for your protection';
+          
+          showToast(threatMessage, 'error', 8000);
         } else {
           // Generic failure
           showToast('❌ Job processing failed. Please try again with a different file.', 'error');

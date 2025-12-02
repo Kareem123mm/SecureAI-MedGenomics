@@ -149,7 +149,7 @@ class SecurityPipeline:
         Layer 2: Genomics-based authentication
         
         In production, this would validate DNA-based keys
-        For now, basic format validation
+        For now, validates file format
         
         Returns:
             (passed, message)
@@ -158,13 +158,22 @@ class SecurityPipeline:
             return True, "Genomics auth disabled"
         
         try:
-            # Check if content looks like genomic data
+            # Check if content looks like genomic data (FASTA or VCF format)
             if content.startswith(b'>') or content.startswith(b'@'):
                 logger.info("✅ Genomics authentication passed")
                 return True, "Valid genomic data format"
+            elif content.startswith(b'##fileformat=VCF'):
+                logger.info("✅ Genomics authentication passed (VCF format)")
+                return True, "Valid VCF format"
             else:
-                logger.warning("⚠️ Genomics authentication: non-standard format")
-                return True, "Non-standard format (allowed)"
+                # Check if it has FASTA-like structure anywhere
+                if b'>' in content[:1000] and (b'ATCG' in content[:1000] or b'atcg' in content[:1000]):
+                    logger.info("✅ Genomics authentication passed")
+                    return True, "Valid genomic data format"
+                
+                # Invalid format - reject
+                logger.error("❌ Invalid file format - not a genomic data file")
+                return False, "Invalid format: File does not appear to be FASTA or VCF genomic data"
         
         except Exception as e:
             logger.error(f"Genomics auth failed: {e}")

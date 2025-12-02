@@ -195,13 +195,37 @@ class IntrusionDetectionSystem:
             anomalies.append("Suspiciously large file size")
         
         # Check for repeated patterns (possible crafted adversarial input)
+        # BUT: Allow some repetition since genomic data can have repetitive sequences
         sample = content[:10000]
         if len(sample) > 100:
-            # Simple repetition detection
+            # Check 1: Chunk-based repetition detection
             chunk_size = 100
             chunks = [sample[i:i+chunk_size] for i in range(0, len(sample), chunk_size)]
-            if len(chunks) != len(set(chunks)):
-                anomalies.append("Repeated patterns detected (possible crafted input)")
+            unique_chunks = len(set(chunks))
+            total_chunks = len(chunks)
+            
+            # Flag if >70% of chunks are identical
+            repetition_rate = 1.0 - (unique_chunks / total_chunks) if total_chunks > 0 else 0
+            if repetition_rate > 0.70:
+                anomalies.append(f"Extreme repeated patterns detected ({int(repetition_rate*100)}% repetition)")
+            
+            # Check 2: Detect sequences with only single nucleotide (AAAA, TTTT, CCCC, GGGG)
+            # Real genomic data has mixed nucleotides
+            if len(sample) > 500:
+                # Check if sample is dominated by a single character
+                for nucleotide in [b'A', b'T', b'C', b'G', b'a', b't', b'c', b'g']:
+                    nuc_count = sample.count(nucleotide)
+                    nuc_ratio = nuc_count / len(sample)
+                    if nuc_ratio > 0.90:  # >90% same nucleotide = suspicious (reduced from 95%)
+                        anomalies.append(f"Homopolymer attack detected ({nucleotide.decode()} = {int(nuc_ratio*100)}%)")
+                        break  # Only report once
+            
+            # Check 3: Detect long runs of identical characters (adversarial pattern)
+            # Look for runs of 50+ identical characters
+            for nucleotide in [b'A', b'T', b'C', b'G']:
+                if nucleotide * 50 in sample:
+                    anomalies.append(f"Suspicious homopolymer run detected ({nucleotide.decode() * 50}...)")
+                    break
         
         return anomalies
     
@@ -241,10 +265,12 @@ class IntrusionDetectionSystem:
             # 2. Detect anomalies
             anomalies = self._detect_anomalies(content, filename)
             for anomaly in anomalies:
+                # Homopolymer attacks and extreme repetition are CRITICAL threats
+                severity = "critical" if ("Homopolymer attack" in anomaly or "Extreme repeated patterns" in anomaly) else "medium"
                 threats_found.append({
                     "type": "anomaly",
                     "pattern": "N/A",
-                    "severity": "medium",
+                    "severity": severity,
                     "description": anomaly
                 })
                 logger.warning(f"Anomaly detected: {anomaly}")

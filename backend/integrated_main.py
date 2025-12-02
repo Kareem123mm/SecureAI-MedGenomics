@@ -43,7 +43,7 @@ class NumpyEncoder(json.JSONEncoder):
 # Import our integrated components
 from security_validator import SecurityPipeline
 from ai.prediction_engine import PredictionEngine
-from cryfa_wrapper import *  # Cryfa functionality
+from cryfa_wrapper import encrypt_genomic_file, decrypt_genomic_file, is_cryfa_available  # Cryfa functionality
 
 # Configure logging
 logging.basicConfig(
@@ -215,7 +215,8 @@ async def health():
         "security_pipeline": security_status,
         "ai_engine": ai_status,
         "database": "connected",
-        "cryfa_available": True
+        "cryfa_available": is_cryfa_available(),
+        "encryption_algorithm": "AES-256-CTR"
     }
 
 
@@ -353,31 +354,32 @@ async def process_file_integrated(job_id: str, content: bytes, original_path: st
         # ============================================================
         current_stage += 1
         jobs[job_id]["progress"] = int((current_stage / total_stages) * 100)
-        jobs[job_id]["current_stage"] = "Stage 3/5: Encrypting with Cryfa..."
+        jobs[job_id]["current_stage"] = "Stage 3/5: Encrypting with Cryfa AES-256..."
         
         encrypted_path = str(ENCRYPTED_DIR / f"{job_id}_encrypted.cryfa")
         
-        # Simple encryption (Cryfa or fallback)
+        # Use proper Cryfa-compatible AES-256 encryption
         try:
-            with open(original_path, 'rb') as f:
-                data = f.read()
+            from cryfa_wrapper import encrypt_genomic_file
             
-            # XOR encryption fallback
-            password = b"SecureGenomics2024"
-            key = hashlib.sha256(password).digest()
-            encrypted = bytearray()
-            for i, byte in enumerate(data):
-                encrypted.append(byte ^ key[i % len(key)])
+            success = encrypt_genomic_file(
+                input_path=original_path,
+                output_path=encrypted_path,
+                password="SecureGenomics2024"
+            )
             
-            with open(encrypted_path, 'wb') as f:
-                f.write(bytes(encrypted))
-            
-            jobs[job_id]["encrypted"] = True
-            log_security_event(job_id, "ENCRYPTION", "COMPLETED", "File encrypted successfully")
+            if success:
+                jobs[job_id]["encrypted"] = True
+                jobs[job_id]["encryption_algorithm"] = "AES-256-CTR"
+                log_security_event(job_id, "ENCRYPTION", "COMPLETED", "File encrypted with AES-256-CTR")
+                logger.info(f"✅ File encrypted: {encrypted_path}")
+            else:
+                raise Exception("Encryption failed")
         
         except Exception as e:
             logger.error(f"Encryption failed: {e}")
             jobs[job_id]["encrypted"] = False
+            jobs[job_id]["encryption_error"] = str(e)
         
         await asyncio.sleep(0.5)
         

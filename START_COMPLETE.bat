@@ -72,7 +72,7 @@ echo   [OK] Genetic Optimizer
 echo   [OK] Genomics Auth
 echo   [OK] IDS - Intrusion Detection
 echo   [OK] AML Defender (Reduced Sensitivity)
-echo   [OK] Cryfa Encryption
+echo   [OK] Cryfa AES-256-CTR Encryption
 echo   [OK] Monitoring
 echo ============================================================
 echo.
