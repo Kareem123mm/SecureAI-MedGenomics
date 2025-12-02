@@ -133,10 +133,11 @@ body {
     color: #1f2937;
 }
 
-.container h2,
-.container h3 {
+.container h2 {
     color: #111827 !important;
 }
+
+/* h3 removed - results cards use inline white styles */
 
 p {
     color: #4b5563;
