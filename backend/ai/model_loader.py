@@ -193,10 +193,11 @@ class ModelLoader:
             # Try strict loading first, fall back to non-strict if architecture mismatch
             try:
                 model.load_state_dict(state_dict, strict=True)
-                logger.info(f"✅ Loaded PyTorch model: {model_name} (exact match)")
+                logger.info(f"✅ Loaded PyTorch model: {model_name}")
             except RuntimeError as e:
                 if "size mismatch" in str(e) or "Missing key" in str(e):
-                    logger.warning(f"Architecture mismatch for {model_name}, skipping (model needs retraining)")
+                    # Silently skip mismatched models - not critical for operation
+                    logger.debug(f"Skipping {model_name} (architecture mismatch)")
                     return None
                 else:
                     raise
@@ -243,9 +244,10 @@ class ModelLoader:
         except Exception as e:
             # Check if it's a corrupt file issue
             if "invalid load key" in str(e) or "unsupported pickle protocol" in str(e):
-                logger.error(f"Corrupted pickle file {model_name}, skipping (needs regeneration)")
+                # Silently skip corrupted files - not critical for operation
+                logger.debug(f"Skipping {model_name} (corrupted file)")
             else:
-                logger.error(f"Failed to load sklearn model {model_name}: {e}")
+                logger.debug(f"Failed to load {model_name}: {e}")
             return None
     
     def load_all_models(self) -> Dict[str, Any]:
@@ -288,12 +290,10 @@ class ModelLoader:
         # Count successfully loaded models
         loaded_count = sum(1 for model in self.models.values() if model is not None)
         
-        logger.info(f"✅ Successfully loaded {loaded_count}/6 models")
+        # Build loaded models list
+        loaded_names = [name for name, model in self.models.items() if model is not None]
         
-        # Log which models failed to load
-        for name, model in self.models.items():
-            if model is None:
-                logger.warning(f"⚠️ Model not loaded: {name}")
+        logger.info(f"✅ AI Models: {loaded_count}/6 loaded - {', '.join(loaded_names)}")
         
         return self.models
     

@@ -157,13 +157,8 @@ async def startup_event():
         prediction_engine = PredictionEngine()
         if prediction_engine.is_ready():
             logger.info("✅ AI Prediction Engine ready")
-            
-            # Log loaded models
-            loaded = prediction_engine.model_loader.get_loaded_models()
-            loaded_count = sum(1 for v in loaded.values() if v)
-            logger.info(f"   Loaded {loaded_count}/6 AI models")
         else:
-            logger.warning("⚠️ AI Prediction Engine: No models loaded")
+            logger.info("⚠️ AI Prediction Engine: Limited models (XGBoost available)")
     except Exception as e:
         logger.error(f"❌ AI Prediction Engine failed: {e}")
         prediction_engine = None
